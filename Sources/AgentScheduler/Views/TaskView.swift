@@ -157,14 +157,6 @@ struct SchedulePicker: View {
                     }
                 }
                 Spacer()
-                if task.repeats == .monthly {
-                    Picker("Day", selection: $task.day) {
-                        ForEach(1...28, id: \.self) { Text(ordinal($0)).tag($0) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                    .controlSize(.small)
-                }
             }
             if task.repeats == .weekly {
                 HStack(spacing: 4) {
@@ -175,13 +167,47 @@ struct SchedulePicker: View {
                     }
                 }
             }
-            if task.repeats != .off {
+            if task.repeats == .every {
                 HStack(spacing: 12) {
+                    Slider(value: interval, in: 0...Double(ClaudeTask.intervals.count - 1), step: 1).controlSize(.small)
+                    Text(duration(task.interval)).monospacedDigit().foregroundStyle(.secondary).frame(width: 56, alignment: .trailing)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Only when").foregroundStyle(.secondary)
+                    TextField("", text: check, axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .lineLimit(1...4)
+                        .overlay(alignment: .topLeading) {
+                            if check.wrappedValue.isEmpty { Hint(text: "Optional").allowsHitTesting(false) }
+                        }
+                }
+                .help("Checked first with a quick model. The task runs only when this is true.")
+            } else if task.repeats != .off {
+                HStack(spacing: 12) {
+                    if task.repeats == .monthly {
+                        Picker("Day", selection: $task.day) {
+                            ForEach(1...28, id: \.self) { Text(ordinal($0)).tag($0) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                        .controlSize(.small)
+                    }
                     Slider(value: minute, in: 0...1425).controlSize(.small)
                     Text(task.time).monospacedDigit().foregroundStyle(.secondary).frame(width: 40, alignment: .trailing)
                 }
             }
         }
+    }
+
+    private var interval: Binding<Double> {
+        Binding(
+            get: { Double(ClaudeTask.intervals.firstIndex(of: task.interval) ?? 2) },
+            set: { task.every = ClaudeTask.intervals[min(ClaudeTask.intervals.count - 1, max(0, Int($0.rounded())))] }
+        )
+    }
+
+    private var check: Binding<String> {
+        Binding(get: { task.check ?? "" }, set: { task.check = $0.isEmpty ? nil : $0 })
     }
 
     private var minute: Binding<Double> {

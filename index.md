@@ -53,7 +53,8 @@ You can reopen the launch page any time from **Services…** (⌘,) in the menu.
 
 Click the menu bar icon to see your tasks. Choose **New task** (⌘N), then set:
 
-- **Schedule**: Off, Daily, Weekly (pick the days) or Monthly (pick a date from the 1st to the 28th), plus a time in 15-minute steps.
+- **Schedule**: Off, Every (5 minutes to 4 hours), Daily, Weekly (pick the days) or Monthly (pick a date from the 1st to the 28th), plus a time in 15-minute steps.
+- **Only when**: for Every, an optional condition such as "my Dev Queue has new rows". A quick model checks it first, and the task runs only when it's true. Run now skips the check.
 - **Instructions**: what the agent should do, in plain language.
 - **Folder**: where the agent works.
 
@@ -72,7 +73,9 @@ The menu also shows your centralOS connection. Hover a server to re-add it, or c
 
 Each task is a JSON file in `~/Library/Application Support/AgentScheduler/tasks/` with a LaunchAgent at `~/Library/LaunchAgents/au.centralsoftware.agent-scheduler.<id>.plist`. At the scheduled time, launchd runs `run.sh <id>`. The script pipes the instructions into `claude -p --permission-mode auto --output-format json` from the task's folder.
 
-Each run writes `.json` (result and session), `.err` and `.exit` files to `runs/<id>/`. If the Mac was asleep at the scheduled time, the task runs when it wakes.
+Each run writes `.json` (result and session), `.err` and `.exit` files to `runs/<id>/`. If the Mac was asleep at the scheduled time, the task runs when it wakes. launchd never starts a task while its last run is still going.
+
+With **Only when** set, `run.sh` first asks `claude -p --model claude-haiku-5-5` to check the condition and answer RUN or SKIP, keeping its reply in `runs/<id>/check.out`. A SKIP leaves no run behind. A check that answers neither is recorded as one failed run, and stays quiet until a check works again.
 
 ## Build from source
 

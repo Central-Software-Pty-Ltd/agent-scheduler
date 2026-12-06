@@ -14,6 +14,12 @@ final class RunnerTests {
         let claude = try sandbox.folder("bin").appending(path: "claude")
         try """
         #!/bin/sh
+        if [ "$3" = "claude-haiku-5-5" ]; then
+          printf '%s\\n' "$@" > "$CALLS/check-args"
+          cat > "$CALLS/check-stdin"
+          printf '{"type":"result","is_error":false,"result":"%s","session_id":"c4ec"}' "$CHECK_REPLY"
+          exit "$CHECK_EXIT"
+        fi
         printf '%s\\n' "$@" > "$CALLS/args"
         pwd > "$CALLS/pwd"
         cat > "$CALLS/stdin"
@@ -72,7 +78,70 @@ final class RunnerTests {
         #expect(storage.lastRun("0deleted", reusing: nil) == nil)
     }
 
-    private func launch(_ id: String, claudeExit: Int32 = 0) throws -> Int32 {
+    @Test(arguments: ["RUN", "**Run**.", "RUN\\n\\nThree rows are queued."])
+    func runsWhenTheCheckSaysRun(_ reply: String) throws {
+        let task = try polling()
+        #expect(try launch(task.id, checkReply: reply) == 0)
+        #expect(try read("check-args") == "-p\n--model\nclaude-haiku-5-5\n--permission-mode\nauto\n--output-format\njson\n")
+        #expect(try read("check-stdin") == "Check this with your tools: \(task.check!)\n\nReply with one word: RUN if it is true now, otherwise SKIP.\n")
+        #expect(claudeRan)
+        #expect(try read("stdin") == task.instructions + "\n")
+        #expect(try #require(storage.lastRun(task.id, reusing: nil)).succeeded)
+    }
+
+    @Test(arguments: ["SKIP", "Skip — nothing new."])
+    func skipsQuietlyWhenTheCheckSaysSkip(_ reply: String) throws {
+        let task = try polling()
+        #expect(try launch(task.id, checkReply: reply) == 0)
+        #expect(!claudeRan)
+        #expect(storage.lastRun(task.id, reusing: nil) == nil)
+    }
+
+    @Test func aBrokenCheckRecordsOneFailedRunUntilItWorksAgain() throws {
+        let task = try polling()
+        #expect(try launch(task.id, checkReply: "", checkExit: 1) == 1)
+        let failed = try #require(storage.lastRun(task.id, reusing: nil))
+        #expect(failed.exitCode == 1)
+        #expect(try String(contentsOf: storage.errorLog(task.id, failed), encoding: .utf8).contains("neither RUN nor SKIP"))
+        sleep(1)
+        #expect(try launch(task.id, checkReply: "I couldn't reach the tools") == 1)
+        #expect(storage.lastRun(task.id, reusing: nil) == failed)
+        #expect(!claudeRan)
+        #expect(try launch(task.id, checkReply: "SKIP") == 0)
+        sleep(1)
+        #expect(try launch(task.id, checkReply: "", checkExit: 1) == 1)
+        #expect(storage.lastRun(task.id, reusing: nil)?.stamp != failed.stamp)
+    }
+
+    @Test func runNowSkipsTheCheckOnce() throws {
+        let task = try polling()
+        storage.requestRun(task.id)
+        #expect(try launch(task.id, checkReply: "SKIP") == 0)
+        #expect(claudeRan)
+        #expect(!FileManager.default.fileExists(atPath: calls.appending(path: "check-stdin").path))
+        try FileManager.default.removeItem(at: calls.appending(path: "args"))
+        #expect(try launch(task.id, checkReply: "SKIP") == 0)
+        #expect(!claudeRan)
+    }
+
+    @Test func theCheckOnlyAppliesToEvery() throws {
+        var task = try polling()
+        task.repeats = .daily
+        storage.write(task)
+        #expect(try launch(task.id, checkReply: "SKIP") == 0)
+        #expect(claudeRan)
+    }
+
+    private func polling() throws -> ClaudeTask {
+        var task = ClaudeTask.draft(folder: try sandbox.folder("Work").path)
+        task.instructions = "Work the queue"
+        task.repeats = .every
+        task.check = "the \"queue\" has rows for $HOME"
+        storage.write(task)
+        return task
+    }
+
+    private func launch(_ id: String, claudeExit: Int32 = 0, checkReply: String = "", checkExit: Int32 = 0) throws -> Int32 {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/zsh")
         process.arguments = [storage.runner.path, id]
@@ -81,6 +150,8 @@ final class RunnerTests {
             "PATH": "\(sandbox.url.path)/bin:/usr/bin:/bin",
             "CALLS": calls.path,
             "CLAUDE_EXIT": "\(claudeExit)",
+            "CHECK_REPLY": checkReply,
+            "CHECK_EXIT": "\(checkExit)",
         ]
         try process.run()
         process.waitUntilExit()

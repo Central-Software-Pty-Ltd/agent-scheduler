@@ -36,6 +36,12 @@ struct Storage {
         }
     }
 
+    func requestRun(_ id: String) {
+        let dir = runs.appending(path: id, directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: dir.appending(path: "now").path, contents: nil)
+    }
+
     func errorLog(_ id: String, _ run: TaskRun) -> URL {
         runs.appending(path: "\(id)/\(run.stamp).err")
     }
@@ -70,9 +76,30 @@ struct Storage {
     [[ -z ${instructions//[[:space:]]/} ]] && exit 0
     runs=$root/runs/$1
     mkdir -p $runs
+    folder=$(field folder)
+    check=$(field check)
+    if [[ $(field repeats) == every && -n ${check//[[:space:]]/} && ! -e $runs/now ]]; then
+      print -r -- "Check this with your tools: $check
+
+    Reply with one word: RUN if it is true now, otherwise SKIP." |
+        (cd "$folder" && claude -p --model claude-haiku-5-5 --permission-mode auto --output-format json) > $runs/check.out 2> $runs/check.err
+      reply=$(plutil -extract result raw -o - $runs/check.out 2>/dev/null)
+      answer=${(U)reply//[^[:alpha:]]/}
+      case $answer in
+        (SKIP*) rm -f $runs/check.failed; exit 0 ;;
+        (RUN*) rm -f $runs/check.failed ;;
+        (*) [[ -e $runs/check.failed ]] && exit 1; : > $runs/check.failed ;;
+      esac
+    fi
+    rm -f $runs/now
     out=$runs/$(date +%Y-%m-%dT%H-%M-%S)
     : > $out.json
-    cd "$(field folder)" 2> $out.err || { print 1 > $out.exit; exit 1 }
+    if [[ -e $runs/check.failed ]]; then
+      { cat $runs/check.err; print -r -- "The check answered neither RUN nor SKIP: $reply" } > $out.err
+      print 1 > $out.exit
+      exit 1
+    fi
+    cd "$folder" 2> $out.err || { print 1 > $out.exit; exit 1 }
     print -r -- $instructions | claude -p --model claude-opus-5-5 --permission-mode auto --output-format json > $out.json 2>> $out.err
     code=$?
     print $code > $out.exit

@@ -56,6 +56,7 @@ final class Store {
 
     func runNow(_ task: ClaudeTask) {
         save(task)
+        Storage.standard.requestRun(task.id)
         Launchd.start(task.id)
         refresh()
     }

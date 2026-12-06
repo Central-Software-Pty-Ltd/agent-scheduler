@@ -48,6 +48,17 @@ struct LaunchdTests {
         ])
         #expect(try interval(.weekly, minute: 9 * 60, weekdays: []) == nil)
         #expect(try interval(.off, minute: 9 * 60) == nil)
+        #expect(try interval(.every, minute: 9 * 60) == nil)
+    }
+
+    @Test func everyRunsOnAnIntervalInSeconds() throws {
+        var task = ClaudeTask.draft(folder: "/")
+        task.repeats = .every
+        #expect(try Self.plist(task)["StartInterval"] as? Int == 15 * 60)
+        task.every = 120
+        #expect(try Self.plist(task)["StartInterval"] as? Int == 2 * 60 * 60)
+        task.repeats = .daily
+        #expect(try Self.plist(task)["StartInterval"] == nil)
     }
 
     private func interval(_ repeats: Repeat, minute: Int, weekdays: [Int] = [1, 2, 3, 4, 5], day: Int = 1) throws -> Any? {

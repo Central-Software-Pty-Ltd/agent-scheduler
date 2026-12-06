@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Every: run a task every 5, 10, 15 or 30 minutes, or every 1, 2 or 4 hours.
+- Only when: a condition a quick model checks before an Every task runs, so quiet checks cost little and leave no run behind.
+
 ## [1.0.2] - 2026-11-03
 
 ### Changed

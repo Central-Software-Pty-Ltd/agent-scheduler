@@ -76,6 +76,7 @@ enum Launchd {
         ]
         let time = ["Hour": task.minute / 60, "Minute": task.minute % 60]
         switch task.repeats {
+        case .every: plist["StartInterval"] = task.interval * 60
         case .daily: plist["StartCalendarInterval"] = time
         case .weekly where !task.weekdays.isEmpty: plist["StartCalendarInterval"] = task.weekdays.sorted().map { time.merging(["Weekday": $0]) { $1 } }
         case .monthly: plist["StartCalendarInterval"] = time.merging(["Day": task.day]) { $1 }

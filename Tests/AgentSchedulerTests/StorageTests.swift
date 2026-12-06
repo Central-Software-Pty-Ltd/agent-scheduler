@@ -24,8 +24,13 @@ final class StorageTests {
         var daily = ClaudeTask.draft(folder: "/")
         daily.name = "Alpha"
         daily.repeats = .daily
-        for task in [weekly, monthly, daily] { storage.write(task) }
-        #expect(storage.loadTasks() == [daily, monthly, weekly])
+        var polling = ClaudeTask.draft(folder: "/")
+        polling.name = "Queue"
+        polling.repeats = .every
+        polling.every = 30
+        polling.check = "the queue has \"new\" rows"
+        for task in [weekly, monthly, daily, polling] { storage.write(task) }
+        #expect(storage.loadTasks() == [daily, polling, monthly, weekly])
     }
 
     @Test func loadsTasksSavedBy100AndSkipsOtherFiles() throws {

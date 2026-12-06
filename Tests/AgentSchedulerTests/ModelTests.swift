@@ -18,11 +18,16 @@ struct ScheduleTests {
         #expect(summary(.weekly, weekdays: [5, 4, 3, 2, 1]) == "Weekdays 09:00")
         #expect(summary(.weekly, weekdays: [6, 0]) == "Weekends 09:00")
         #expect(summary(.weekly, minute: 7 * 60 + 5, weekdays: [0, 3, 1]) == "\(days[1]) \(days[3]) \(days[0]) 07:05")
+        #expect(summary(.every) == "Every 15 min")
+        #expect(summary(.every, every: 5) == "Every 5 min")
+        #expect(summary(.every, every: 60) == "Hourly")
+        #expect(summary(.every, every: 240) == "Every 4 hours")
     }
 
-    private func summary(_ repeats: Repeat, minute: Int = 9 * 60, weekdays: [Int] = [1, 2, 3, 4, 5], day: Int = 1) -> String {
+    private func summary(_ repeats: Repeat, minute: Int = 9 * 60, weekdays: [Int] = [1, 2, 3, 4, 5], day: Int = 1, every: Int? = nil) -> String {
         var task = ClaudeTask.draft(folder: "/")
         task.repeats = repeats
+        task.every = every
         task.minute = minute
         task.weekdays = weekdays
         task.day = day
