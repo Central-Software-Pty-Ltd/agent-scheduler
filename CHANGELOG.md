@@ -2,7 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-06
+
+### Deprecated
+
+- Agent Scheduler is deprecated, and this is its last release. Scheduled tasks in the Claude desktop app replace it. The readme explains how to move your tasks.
 
 ### Added
 

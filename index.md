@@ -7,10 +7,13 @@
 <p align="center">Your centralOS agent, working on your Mac on a schedule.</p>
 
 <p align="center">
-  <a href="https://github.com/Central-Software-Pty-Ltd/agent-scheduler/releases/latest"><img src="https://img.shields.io/badge/release-v1.0.2-1c1c1e?style=flat-square" alt="Release v1.0.2"></a>
+  <a href="https://github.com/Central-Software-Pty-Ltd/agent-scheduler/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.0-1c1c1e?style=flat-square" alt="Release v1.1.0"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-1c1c1e?style=flat-square&logo=apple&logoColor=white" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/runs%20on-Claude%20Code-1c1c1e?style=flat-square" alt="Runs on Claude Code">
 </p>
+
+> [!IMPORTANT]
+> Agent Scheduler is deprecated, and 1.1.0 is its last release. Scheduled tasks in the Claude desktop app do the same job. See [Moving to the Claude app](#moving-to-the-claude-app).
 
 <p align="center">
   <picture>
@@ -20,6 +23,14 @@
 </p>
 
 Connect your centralOS account, then tell your agent what to do and when. Each task runs in the background, even when the app is closed.
+
+## Moving to the Claude app
+
+1. In the Claude desktop app, create a scheduled task for each of yours with the same instructions, folder and schedule. Each task's instructions are in `~/Library/Application Support/AgentScheduler/tasks/<id>.json`.
+2. For a task with **Only when**, start its instructions with the check, for example "First check that my Dev Queue has new rows. If it doesn't, stop."
+3. In Agent Scheduler, choose **Move to Bin** on each task, then **Quit**.
+
+Scheduled tasks in the Claude app run while the app is open. A run missed while it was closed starts when you next open it.
 
 ## Requirements
 
