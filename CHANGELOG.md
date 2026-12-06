@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Every: run a task every 5, 10, 15 or 30 minutes, or every 1, 2 or 4 hours.
 - Only when: a condition a quick model checks before an Every task runs, so quiet checks cost little and leave no run behind.
 
+### Fixed
+
+- A running task keeps the Mac awake, so a long run no longer stops when the Mac goes to sleep.
+
 ## [1.0.2] - 2026-11-03
 
 ### Changed

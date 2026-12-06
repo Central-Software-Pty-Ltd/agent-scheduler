@@ -100,7 +100,7 @@ struct Storage {
       exit 1
     fi
     cd "$folder" 2> $out.err || { print 1 > $out.exit; exit 1 }
-    print -r -- $instructions | claude -p --model claude-opus-5-5 --permission-mode auto --output-format json > $out.json 2>> $out.err
+    print -r -- $instructions | caffeinate -i claude -p --model claude-opus-5-5 --permission-mode auto --output-format json > $out.json 2>> $out.err
     code=$?
     print $code > $out.exit
     exit $code

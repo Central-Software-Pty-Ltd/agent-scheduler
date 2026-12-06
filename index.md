@@ -73,7 +73,7 @@ The menu also shows your centralOS connection. Hover a server to re-add it, or c
 
 Each task is a JSON file in `~/Library/Application Support/AgentScheduler/tasks/` with a LaunchAgent at `~/Library/LaunchAgents/au.centralsoftware.agent-scheduler.<id>.plist`. At the scheduled time, launchd runs `run.sh <id>`. The script pipes the instructions into `claude -p --permission-mode auto --output-format json` from the task's folder.
 
-Each run writes `.json` (result and session), `.err` and `.exit` files to `runs/<id>/`. If the Mac was asleep at the scheduled time, the task runs when it wakes. launchd never starts a task while its last run is still going.
+Each run writes `.json` (result and session), `.err` and `.exit` files to `runs/<id>/`. If the Mac was asleep at the scheduled time, the task runs when it wakes. launchd never starts a task while its last run is still going, and `caffeinate -i` keeps the Mac awake until a run finishes.
 
 With **Only when** set, `run.sh` first asks `claude -p --model claude-haiku-5-5` to check the condition and answer RUN or SKIP, keeping its reply in `runs/<id>/check.out`. A SKIP leaves no run behind. A check that answers neither is recorded as one failed run, and stays quiet until a check works again.
 
